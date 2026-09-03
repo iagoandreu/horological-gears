@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horological Gears — Fusion 360 Add-In</title>
+<meta name="description" content="Parametric NIHS/CNC-style horological wheels and pinions for Autodesk Fusion, calibrated against a hand-built reference to an exact face-for-face match.">
+<link rel="icon" href="assets/icon.png">
+<style>
+  :root{
+    --bg:#ffffff; --panel:#f6f7f9; --panel-2:#eef1f5; --line:#dfe3ea;
+    --ink:#12161c; --ink-2:#4a5666; --ink-3:#6b7688;
+    --accent:#0a7ea4; --accent-2:#33fbff; --brass:#a08b4e; --warn:#9a5b00;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --bg:#0e1116; --panel:#151a21; --panel-2:#1b222b; --line:#28313d;
+      --ink:#e8ecf2; --ink-2:#aab4c2; --ink-3:#8b95a5;
+      --accent:#4cc4e8; --warn:#e0a458;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--sans)}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+  a{color:var(--accent)}
+  code,kbd{font-family:var(--mono);font-size:.9em}
+  code{background:var(--panel-2);padding:.12em .38em;border-radius:4px}
+
+  header{padding:64px 0 40px;border-bottom:1px solid var(--line)}
+  .badge{display:inline-flex;align-items:center;gap:10px;background:var(--panel);
+    border:1px solid var(--line);border-radius:999px;padding:6px 14px 6px 6px;
+    font-size:13px;color:var(--ink-2);margin-bottom:22px}
+  .badge img{width:26px;height:26px;border-radius:50%}
+  h1{font-size:clamp(30px,5vw,46px);line-height:1.1;margin:0 0 14px;letter-spacing:-.02em}
+  .tagline{font-size:clamp(17px,2.2vw,20px);color:var(--ink-2);margin:0 0 26px;max-width:64ch}
+  .cta{display:flex;gap:12px;flex-wrap:wrap}
+  .btn{display:inline-block;padding:10px 18px;border-radius:8px;text-decoration:none;
+    font-weight:600;font-size:15px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+
+  section{padding:52px 0;border-bottom:1px solid var(--line)}
+  h2{font-size:26px;letter-spacing:-.01em;margin:0 0 8px}
+  h3{font-size:17px;margin:30px 0 10px;color:var(--ink)}
+  .lede{color:var(--ink-2);margin:0 0 26px;max-width:72ch}
+
+  figure{margin:0}
+  .shots{display:grid;gap:22px;grid-template-columns:1fr}
+  @media(min-width:820px){.shots{grid-template-columns:1.35fr 1fr}}
+  .shot{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    overflow:hidden;display:flex;flex-direction:column}
+  .shot img{width:100%;height:auto;display:block;background:#fff}
+  .shot figcaption{padding:12px 16px;font-size:13.5px;color:var(--ink-2);border-top:1px solid var(--line)}
+  .shot figcaption b{color:var(--ink);font-weight:600}
+  .chip{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+  .chip.glass{background:linear-gradient(135deg,#33fbff,#0a7ea4)}
+  .chip.solid{background:linear-gradient(135deg,#b9b3a4,#6f6a5e)}
+
+  .grid{display:grid;gap:18px;grid-template-columns:1fr}
+  @media(min-width:760px){.grid.two{grid-template-columns:1fr 1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+  .card h3{margin-top:0}
+  .card p{margin:0;color:var(--ink-2);font-size:15px}
+
+  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+  table{border-collapse:collapse;width:100%;min-width:720px;font-size:14.5px}
+  caption{text-align:left;padding:14px 16px;color:var(--ink-2);font-size:14px;border-bottom:1px solid var(--line)}
+  th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  thead th{background:var(--panel-2);font-size:12.5px;letter-spacing:.04em;
+    text-transform:uppercase;color:var(--ink-3);font-weight:600}
+  tbody tr:last-child td{border-bottom:none}
+  td.num{font-family:var(--mono);white-space:nowrap}
+  .grouphead td{background:var(--panel-2);font-weight:700;color:var(--ink);font-size:13px;
+    letter-spacing:.03em;text-transform:uppercase}
+  .ro{color:var(--ink-3);font-style:italic}
+
+  ul{padding-left:20px;color:var(--ink-2)} li{margin:6px 0}
+  .note{border-left:3px solid var(--warn);background:var(--panel);padding:12px 16px;
+    border-radius:0 8px 8px 0;color:var(--ink-2);font-size:15px;margin:18px 0}
+  .note b{color:var(--ink)}
+  pre{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;
+    padding:14px 16px;overflow-x:auto;font-family:var(--mono);font-size:13.5px;line-height:1.5}
+  footer{padding:36px 0 60px;color:var(--ink-3);font-size:14px}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;font-size:14.5px;margin:0}
+  .kv dt{font-family:var(--mono);color:var(--ink-3)}
+  .kv dd{margin:0;color:var(--ink-2)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <span class="badge"><img src="assets/icon.png" alt="">Autodesk Fusion add-in</span>
+    <h1>Horological Gears</h1>
+    <p class="tagline">
+      Parametric NIHS/CNC-style watch and clock <strong>wheels and pinions</strong> for
+      Autodesk Fusion — reverse-engineered from a hand-built reference until the
+      generated solids matched it face for face.
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="#install">Install</a>
+      <a class="btn" href="#controls">All controls</a>
+      <a class="btn" href="#geometry">Tooth geometry</a>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2>In use</h2>
+    <p class="lede">
+      Pick an existing circle — an arbor hole, another gear's pitch circle — and the
+      add-in solves the tooth count (or module) from its diameter <em>and</em> places
+      the new gear on it. The live preview is transparent cyan glass, so it is
+      obvious which gear exists and which is still provisional.
+    </p>
+    <div class="shots">
+      <figure class="shot">
+        <img src="assets/ui-preview.jpg" alt="The Horological Wheel / Pinion dialog open in Fusion. A 25-tooth wheel is previewed in transparent cyan glass beside an existing solid pinion, with the dialog showing Type, Basic, Diameters, Thicknesses and Fillets groups.">
+        <figcaption><span class="chip glass"></span><b>Before OK — live preview.</b>
+          A Ø2.5&nbsp;mm reference circle resolves to <code>Z = 25</code> at
+          <code>m = 0.10&nbsp;mm</code>. Read-only diameters update as you type, and the
+          ghost gear is glass so it never reads as finished geometry.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="assets/ui-result.jpg" alt="The committed result: a solid 25-tooth wheel with its stepped arbor and pivots, meshing with the steel pinion.">
+        <figcaption><span class="chip solid"></span><b>After OK — committed.</b>
+          Rebuilt in the normal material, with the shaft-and-pivots arbor as a
+          separate press-fit body.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="geometry">
+  <div class="wrap">
+    <h2>The tooth form</h2>
+    <p class="lede">
+      Despite the usual name, this is <strong>not a cycloid</strong>. Both flanks are
+      circular arcs — the shop approximation NIHS/CNC practice uses. Wheels and pinions
+      share one topology and differ only in how the addendum arc is fixed.
+    </p>
+    <pre>root-circle arc  →  radial flank  →  addendum arc  →  pointed apex</pre>
+    <div class="grid two">
+      <div class="card">
+        <h3>Wheel <span class="ro">(Z &gt; 20)</span></h3>
+        <p>Addendum arc radius is <b>given</b> as <code>2.4·m</code>. It is not tangent
+        to the flank, so a <b>convex blend fillet of <code>1.0·m</code></b> smooths the
+        ~12° kink at the pitch circle — 80 faces on the reference, and the single
+        biggest thing missing from a poster-only interpretation.</p>
+      </div>
+      <div class="card">
+        <h3>Pinion <span class="ro">(Z ≤ 20)</span></h3>
+        <p>Flanks are <b>radial too</b> — not a parallel-sided leaf. The arc radius is
+        <b>derived</b> from tangency to the flank at the pitch circle, so there is no
+        kink and no blend fillet. At <code>Z=12, m=0.1</code> that is
+        <code>0.08479&nbsp;mm ≈ 0.848·m</code>, and it drifts with tooth count
+        (<code>0.790·m</code> at Z=6 → <code>0.876·m</code> at Z=20), so it is always
+        computed, never tabulated.</p>
+      </div>
+    </div>
+    <h3>Shared details</h3>
+    <ul>
+      <li><b>Root fillet <code>0.5·m</code></b> — concave, tangent to the root cylinder
+        <em>and</em> the flank.</li>
+      <li><b>Tip fillet 0.03 mm, fixed</b> (not module-scaled). It rounds the apex, so
+        the real outside diameter is smaller than nominal <code>Da</code> — 4.2434 mm
+        rather than 4.27 mm on the reference wheel. The dialog reports both.</li>
+      <li>Tooth thickness is a straight <b>chord</b> at the pitch circle, so the
+        half-tooth angle is <code>asin((t/2)/r)</code>, not <code>t/(2r)</code>.</li>
+      <li>Poster multipliers confirmed verbatim by the reference's own sketch
+        expressions: <code>Da = D + 2.7m</code>, <code>Df = D − 3.0m</code>,
+        thickness <code>1.5m</code> / <code>1.25m</code>, ogive <code>2.4m</code>.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="controls">
+  <div class="wrap">
+    <h2>Every control</h2>
+    <p class="lede">
+      Exactly as the dialog groups them, top to bottom. Defaults are the reference
+      values; anything not marked read-only can be overridden.
+    </p>
+    <div class="tablewrap">
+      <table>
+        <caption>Dialog reference — <code>m</code> is the module in mm.</caption>
+        <thead>
+          <tr><th>Control</th><th>Default</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+          <tr class="grouphead"><td colspan="3">Type</td></tr>
+          <tr><td>Wheel / Pinion</td><td class="num">Wheel</td>
+            <td>Switches the whole form. Changing it resets the coefficients, fillets,
+              face width and arbor fields to that type's reference defaults.</td></tr>
+
+          <tr class="grouphead"><td colspan="3">Basic</td></tr>
+          <tr><td>Auto from reference circle</td><td class="num">off</td>
+            <td>Enables the two controls below. They stay visible but greyed out when
+              off, so the feature is discoverable.</td></tr>
+          <tr><td>Reference circle</td><td class="num">—</td>
+            <td>Any sketch circle or circular edge. Sets the size <b>and the position</b>:
+              the gear is centred on it, and tilted to its plane if that plane is not
+              parallel to XY.</td></tr>
+          <tr><td>Solve for</td><td class="num">Teeth (Z)</td>
+            <td>Solve <code>Z</code> from the circle given <code>m</code>, or solve
+              <code>m</code> given <code>Z</code>. The other field greys out.</td></tr>
+          <tr><td>Number of teeth (Z)</td><td class="num">40</td><td>4–400.</td></tr>
+          <tr><td>Module (m)</td><td class="num">0.10 mm</td>
+            <td>Drives every module-scaled dimension.</td></tr>
+
+          <tr class="grouphead"><td colspan="3">Diameters <span class="ro">— read-only</span></td></tr>
+          <tr><td>Pitch Ø (D)</td><td class="num">Z·m</td><td rowspan="4" class="ro">
+            Recomputed live from Z, m and the coefficients. Shown so the numbers can be
+            checked against a drawing before committing.</td></tr>
+          <tr><td>Outer / tip Ø</td><td class="num">D + 2.7m</td></tr>
+          <tr><td>Root Ø</td><td class="num">D − 3.0m</td></tr>
+          <tr><td>Circular pitch</td><td class="num">π·m</td></tr>
+
+          <tr class="grouphead"><td colspan="3">Thicknesses</td></tr>
+          <tr><td>Face width (axial thickness)</td>
+            <td class="num">0.30 mm<br><span class="ro">pinion 0.50</span></td>
+            <td>The recommended range for the selected type is shown beneath it
+              (wheels thin; pinions thicker, to absorb endshake).</td></tr>
+
+          <tr class="grouphead"><td colspan="3">Fillets</td></tr>
+          <tr><td>Root fillet</td><td class="num">0.5·m → 0.05 mm</td>
+            <td>Concave, tangent to the root cylinder and the flank.</td></tr>
+          <tr><td>Pitch blend fillet <span class="ro">(wheel only)</span></td>
+            <td class="num">1.0·m → 0.10 mm</td>
+            <td>Blends the kink where the ogive arc meets the flank. Hidden for pinions,
+              whose arc is tangent by construction.</td></tr>
+          <tr><td>Tip fillet (apex)</td><td class="num">0.03 mm</td>
+            <td>Fixed in the reference, not module-scaled. Rounds the pointed apex.</td></tr>
+
+          <tr class="grouphead"><td colspan="3">Advanced NIHS/CNC coefficients <span class="ro">— collapsed by default</span></td></tr>
+          <tr><td>Addendum coeff.</td>
+            <td class="num">1.35<br><span class="ro">pinion 0.875</span></td>
+            <td>× m, per side.</td></tr>
+          <tr><td>Dedendum coeff.</td>
+            <td class="num">1.50<br><span class="ro">pinion 1.60</span></td>
+            <td>× m, per side.</td></tr>
+          <tr><td>Tooth-thickness coeff.</td>
+            <td class="num">1.50<br><span class="ro">pinion 1.25</span></td>
+            <td>× m, as a chord at the pitch circle.</td></tr>
+          <tr><td>Ogive radius coeff. <span class="ro">(wheel only)</span></td>
+            <td class="num">2.40</td>
+            <td>× m. Greyed out for pinions — theirs is derived by tangency.</td></tr>
+
+          <tr class="grouphead"><td colspan="3">Center / arbor</td></tr>
+          <tr><td>Mode</td><td class="num">Solid</td>
+            <td><b>Solid</b> — no bore. <b>Through hole</b> — one cylindrical bore.
+              <b>Arbor</b> — shaft with a pivot at each end; on a wheel the arbor is a
+              separate press-fit body, on a pinion it is joined in and the gear is left
+              unbored.</td></tr>
+          <tr><td>Hole Ø <span class="ro">(hole mode)</span></td><td class="num">0.20 mm</td>
+            <td>The sector is drawn from this radius outward, so the hole is inherent
+              rather than cut afterwards.</td></tr>
+          <tr><td>Arbor shaft Ø</td><td class="num">0.60 mm</td>
+            <td rowspan="6">Absolute millimetres, not module-scaled — exactly as the
+              reference dimensions them. The reference pinion's stubs are asymmetric
+              (0.10 below the leaves, 0.20 above), which is why protrusion is exposed
+              per side.</td></tr>
+          <tr><td>Pivot Ø</td><td class="num">0.30 mm</td></tr>
+          <tr><td>Pivot length (each end)</td><td class="num">0.25 mm</td></tr>
+          <tr><td>Shoulder fillet</td><td class="num">0.05 mm</td></tr>
+          <tr><td>Shaft protrusion below</td><td class="num">0.10 mm</td></tr>
+          <tr><td>Shaft protrusion above</td><td class="num">0.10 mm</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note">
+      <b>The info box at the bottom</b> reports the addendum-arc radius, the real
+      outside diameter after the tip fillet, the nominal backlash against a mating gear
+      of the same module, and warns when a pinion's root Ø falls under 1.50 mm — the
+      threshold at which NIHS/CNC guidance says to cut the leaves straight onto the
+      steel arbor, which is what <em>Arbor</em> mode does for pinions.
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Calibrated, not guessed</h2>
+    <p class="lede">
+      The first version was written from a workshop poster alone and got the pinion
+      badly wrong. This one was measured against a hand-built reference over a live
+      connection to Fusion, comparing every B-Rep face.
+    </p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Feature</th><th>Reference, measured</th><th>Generated</th></tr></thead>
+        <tbody>
+          <tr><td>Wheel (Z=40, m=0.1)</td><td class="num">403 faces · 3.563688 mm³</td><td class="num">identical</td></tr>
+          <tr><td>Pinion (Z=12, m=0.1)</td><td class="num">108 faces · 0.592819 mm³</td><td class="num">identical</td></tr>
+          <tr><td>Ogive arc</td><td class="num">80 faces R=0.24, axis r=1.9641</td><td class="num">identical</td></tr>
+          <tr><td>Pitch blend fillet</td><td class="num">80 faces R=0.10, axis r=1.9905</td><td class="num">identical</td></tr>
+          <tr><td>Root fillet</td><td class="num">80 faces R=0.05, axis r=1.90</td><td class="num">identical</td></tr>
+          <tr><td>Tip fillet</td><td class="num">40 faces R=0.03, axis r=2.0917</td><td class="num">identical</td></tr>
+          <tr><td>Pinion addendum arc</td><td class="num">24 faces R=0.08479, axis r=0.60596</td><td class="num">identical</td></tr>
+          <tr><td>Arbor</td><td class="num">Ø0.6 shaft, Ø0.3 pivots, torus 0.2/0.05</td><td class="num">identical</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="color:var(--ink-2);margin-top:20px">
+      Two construction details are load-bearing. The tooth is extruded as a
+      <b>full pitch-angle sector reaching in to the arbor bore</b>, not as a bare tooth
+      — the root fillet is only concave when the rim either side of the flank is there;
+      fillet a bare tooth and you round its toe off instead, at the same radius and the
+      same axis offset, which no face-area check will catch. And the fillets are 3D
+      fillets applied to that one sector <b>before</b> the circular pattern, in a single
+      feature with one edge set per role, so the solver runs once instead of Z times.
+    </p>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2>Install</h2>
+    <p class="lede">Requires Autodesk Fusion. No dependencies for the add-in itself;
+      regenerating the icons needs Pillow and NumPy.</p>
+    <pre>git clone https://github.com/&lt;you&gt;/horological-gears.git
+
+# macOS — symlink so edits take effect without a second copy
+ln -s "$PWD/horological-gears/HorologicalGears" \
+  "$HOME/Library/Application Support/Autodesk/Autodesk Fusion 360/API/AddIns/HorologicalGears"
+
+# Windows — copy the folder, or use: mklink /D
+%appdata%\Autodesk\Autodesk Fusion 360\API\AddIns\</pre>
+    <p style="color:var(--ink-2)">
+      The manifest sets <code>runOnStartup</code>, so it loads with Fusion. The command
+      appears in <b>Design → SOLID → Create</b> as <b>Horological Wheel / Pinion</b>,
+      promoted so it sits in the panel rather than the overflow. If it does not appear,
+      run it once from <b>Utilities → Add-Ins → Scripts and Add-Ins</b>.
+    </p>
+    <div class="note">
+      <b>Two Fusion quirks worth knowing.</b> Icons are cached for the life of the
+      process — changing the artwork needs a full <b>restart</b>, not Stop&nbsp;+&nbsp;Run.
+      And Fusion caches add-in Python modules across Stop&nbsp;+&nbsp;Run, so the entry
+      point purges its own submodules on <code>run()</code> to make a reload real.
+    </div>
+    <h3>Checking the maths without Fusion</h3>
+    <p style="color:var(--ink-2)"><code>lib/gear_math.py</code> imports nothing from
+      Fusion, so the relationships can be verified with plain Python:</p>
+    <pre>cd HorologicalGears/lib
+python3 -c "
+import gear_math as gm
+p = gm.compute_params(gm.WHEEL, 40, 0.1)
+print(round(p['effective_outer_diameter'], 5))   # 4.24343
+p = gm.compute_params(gm.PINION, 12, 0.1)
+print(round(p['addendum_arc_radius'], 5))        # 0.08479
+"</pre>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Layout</h2>
+    <dl class="kv">
+      <dt>HorologicalGears.py</dt><dd>entry point; purges its own modules so reloads are real</dd>
+      <dt>commands/GearCommand/entry.py</dt><dd>dialog, inputs, validation, live preview</dd>
+      <dt>lib/gear_math.py</dt><dd>pure geometry — no Fusion imports, unit-testable</dd>
+      <dt>lib/gear_builder.py</dt><dd>Fusion API construction, arbor, placement, preview material</dd>
+      <dt>resources/make_icons.py</dt><dd>regenerates the 18-file icon set from a render</dd>
+    </dl>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    Horological Gears — an Autodesk Fusion add-in for NIHS/CNC watch and clock gearing.
+    Not affiliated with Autodesk.
+  </div>
+</footer>
+
+</body>
+</html>

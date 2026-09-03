@@ -1,0 +1,13 @@
+{
+    "autodeskProduct": "Fusion360",
+    "type": "addin",
+    "author": "Iago Andreu",
+    "description": {
+        "": "Parametric NIHS/CNC-style horological wheels and pinions, calibrated against a hand-built reference: radial dedendum flanks, a single addendum arc (given ogive radius 2.4m on wheels, tangency-derived on pinions), root/pitch-blend/tip fillets, live preview, auto module-or-teeth from a selected reference circle, and solid/bore/arbor centre options."
+    },
+    "supportedOS": "windows|mac",
+    "editEnabled": true,
+    "version": "2.0.0",
+    "runOnStartup": true,
+    "id": "61dbb103-86fb-4d95-80dd-08226d3d208a"
+}

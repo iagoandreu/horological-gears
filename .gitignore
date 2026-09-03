@@ -1,0 +1,10 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Runtime logs written by the add-in's error handler
+HorologicalGears/last_error.log
+HorologicalGears/last_error.log.*
+
+# macOS
+.DS_Store
