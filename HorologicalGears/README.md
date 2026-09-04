@@ -294,8 +294,21 @@ bundle are exactly 304×188) and **stacked** rather than side by side: the
 renders are ~2.14:1, so two side-by-side panels would be squeezed to 146 px
 each. Fusion ships tall clips too — its
 `CreateManufacturingModel-ToolClip.png` is 298×333 — so a 304×274 two-row
-clip stays within convention. Black background, like the renders and like
-most of Fusion's own clips.
+clip stays within convention.
+
+The background is **transparent**, not painted. The renders arrive on solid
+black, which shows in the tooltip as a hard black rectangle. Filling it with
+Fusion's own tooltip grey (`rgba(68,68,68,0.95)`, from its
+`platform/tooltip.css`) would only be right for the dark theme — on a light
+one the patch would be too dark — so the black is keyed out and the
+tooltip's own background shows through, whatever it is.
+
+The key is **connectivity-based, not a plain threshold**: only near-black
+pixels reachable from the border go transparent, so genuinely dark parts of
+the subject — the steel arbor, the shaded tooth flanks — stay opaque. The
+mask is then grown by 1 px to swallow the dark antialiased fringe that would
+otherwise ring every shape, and the downscale is done on premultiplied alpha
+so the transparent black cannot bleed back into the edges.
 
 ### Framing and resampling
 
