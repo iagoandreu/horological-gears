@@ -268,6 +268,35 @@ whole appearance step is wrapped so a renamed library entry can only make
 the preview look solid — never fail the build. Committed geometry is left
 on the default material.
 
+### Tool clip (the hover tooltip image)
+
+`resources/toolclip.png` is what Fusion shows in the tooltip when the
+cursor rests on the toolbar button, before any click. It is wired up in
+`entry.py` via `CommandDefinition.toolClipFilename`, and rebuilt with:
+
+```sh
+python3 resources/make_toolclip.py
+```
+
+It stacks two of the three `Stage_*_add-in.jpg` renders: **stage 1** (the
+bare reference circle beside an existing pinion) above **stage 3** (the
+committed wheel with its arbor, meshing), with a chevron between them.
+
+Stage 2 — the glass preview — was left out on purpose. A tooltip has to
+answer *"what will this give me?"*, and input → outcome answers that in one
+glance, whereas a transient UI state reads as odd out of context. 1 and 3
+are also the pair with the largest visual difference, which matters at this
+size. Swap `STAGES = (1, 3)` in the script if you would rather advertise the
+live preview.
+
+Sized 304 px wide to match Fusion's own clips (135 of 300 sampled in the app
+bundle are exactly 304×188) and **stacked** rather than side by side: the
+renders are ~2.14:1, so two side-by-side panels would be squeezed to 146 px
+each. Fusion ships tall clips too — its
+`CreateManufacturingModel-ToolClip.png` is 298×333 — so a 304×274 two-row
+clip stays within convention. Black background, like the renders and like
+most of Fusion's own clips.
+
 ### Framing and resampling
 
 - **Framing / centring.** The subject is cropped tight to its alpha

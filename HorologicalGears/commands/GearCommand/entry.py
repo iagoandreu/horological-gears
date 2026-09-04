@@ -34,6 +34,11 @@ _this_dir = os.path.dirname(os.path.abspath(__file__))
 # blank or stale while the small dropdown row updates fine.
 ICON_FOLDER = os.path.join(os.path.dirname(os.path.dirname(_this_dir)), "resources", "icons")
 
+# Shown in the tooltip when the cursor rests on the toolbar button, before any
+# click. Built by resources/make_toolclip.py from the Stage_*_add-in renders.
+TOOLCLIP = os.path.join(os.path.dirname(os.path.dirname(_this_dir)),
+                        "resources", "toolclip.png")
+
 _handlers = []
 
 # Last executePreview failure, surfaced in the info box by _recompute.
@@ -54,6 +59,13 @@ def start():
     else:
         cmd_def = ui.commandDefinitions.addButtonDefinition(
             CMD_ID, CMD_NAME, CMD_DESCRIPTION)
+
+    # Purely cosmetic, so never let it stop the command registering.
+    if os.path.isfile(TOOLCLIP):
+        try:
+            cmd_def.toolClipFilename = TOOLCLIP
+        except Exception:
+            handle_error("ToolClip", show=False)
 
     on_created = CommandCreatedHandler()
     cmd_def.commandCreated.add(on_created)
