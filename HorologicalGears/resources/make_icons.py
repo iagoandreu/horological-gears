@@ -37,23 +37,28 @@ WHICH FILES FUSION ACTUALLY WANTS
     Fusion never reopened the files.
 
 FRAMING
-    The subject is cropped tight to its alpha bounding box (~1.53:1) and
-    then padded to a square, centred, with a 2% margin, so it spans ~96%
-    of the icon width. That is the most zoom possible while keeping the
-    whole assembly. Cropping to a square to fill the height too was tried
-    and rejected: the pinion sits at the lower right, so any square
-    tighter than the subject's width slices it off the corner and reads as
-    a mistake. The vertical air is the cost of a wide subject in a square.
+    The subject is cropped tight to its alpha bounding box and centred in
+    a square, reserving only the 1 px the contour needs. Cropping tighter
+    to also fill the height was tried and rejected: the pinion sits at the
+    lower right, so any square narrower than the subject slices it off the
+    corner. Whatever vertical air is left is the cost of a wide subject in
+    a square icon.
+
+CONTOUR
+    A 1 px contour in a DARKER SHADE OF THE ARTWORK'S OWN EDGE COLOUR,
+    added at the final resolution. Without it the pale pinion dissolves
+    into Fusion's light panel. See add_outline for why it is neither flat
+    black nor 2 px.
 
 DOWNSAMPLING
     Done on PREMULTIPLIED alpha. The render's fully transparent pixels
     carry a dark grey RGB; a straight RGBA resize bleeds that into the
-    brass rim and dirties every icon -- very obvious at 16 px.
+    edges and dirties every icon -- very obvious at 16 px.
 
 SHARPENING
     Graduated by REAL pixel size (not by logical name), since the small
-    icons lose the most detail. Kept mild: heavy unsharp leaves a cream
-    halo on the brass rim.
+    icons lose the most detail. Kept mild: heavy unsharp leaves a light
+    halo along the rim.
 """
 import os
 import sys
@@ -80,7 +85,8 @@ def find_source():
         sys.exit("no source render found in %s" % HERE)
     return max(pngs, key=os.path.getmtime)
 
-MARGIN = 0.02
+# The outline reserves its own border, so the subject needs no extra margin.
+MARGIN = 0.0
 
 # logical name -> (1x pixels, 2x pixels)
 VARIANTS = {
@@ -91,6 +97,27 @@ VARIANTS = {
 
 # real pixel size -> unsharp percentage
 SHARPEN = {16: 70, 32: 50, 64: 25, 128: 15}
+
+# A hairline dark contour, so the pale pinion does not dissolve into Fusion's
+# light panel.
+#
+# ONE device pixel at every size, applied at the final resolution. Scaling it
+# with the pixel density (2 px on the @2x files, for physically equal weight)
+# was tried and rejected: this artwork is finely toothed, and at 2 px the
+# contour starts closing the gaps between teeth on the 32 px menu icon. 1 px
+# keeps the teeth separated and still lifts the whole silhouette off a light
+# background.
+OUTLINE_PX = 1
+
+# The contour is NOT flat black. Fusion's own icons outline each shape in a
+# darker shade of that shape's own colour -- dark blue around blue, dark grey
+# around grey -- which reads as contrast and as volume rather than as a
+# cartoon sticker outline. So the edge colour is sampled from the artwork and
+# multiplied down by this factor.
+OUTLINE_DARKEN = 0.42
+# ...but never let a very pale edge (the near-white pinion) produce a contour
+# too light to separate from a white panel.
+OUTLINE_MAX_LUMA = 150.0
 
 
 def premultiplied_resize(img, size):
@@ -115,6 +142,61 @@ def sharpen(img, percent):
     out = rgb.convert("RGBA")
     out.putalpha(img.getchannel("A"))
     return out
+
+
+def add_outline(icon, width_px):
+    """Lay a contour under the icon, hugging its silhouette.
+
+    Shape:  the alpha channel is dilated by `width_px` -- each opaque pixel
+            grows into its neighbours, a MaxFilter over a 2n+1 window -- and
+            the original icon is composited back on top, so the contour only
+            ever appears OUTSIDE the artwork. Nothing is overpainted.
+
+    Colour: sampled from the artwork's own edge rather than a flat black.
+            The premultiplied colour is bled outward with a box blur, then
+            darkened, giving dark blue around the blue wheel and dark grey
+            around the pale pinion -- Fusion's own icon idiom, which reads as
+            volume instead of as a sticker outline.
+
+    Done at the final resolution on purpose: dilating the big source and then
+    downsampling would blur the contour away at 16 px, where it matters most.
+    """
+    if width_px < 1:
+        return icon
+
+    a = np.asarray(icon).astype(np.float64)
+    rgb, alpha = a[..., :3], a[..., 3:4] / 255.0
+
+    # Bleed the edge colour outward on PREMULTIPLIED values, so fully
+    # transparent pixels contribute no colour of their own.
+    pm = Image.fromarray(
+        np.clip(rgb * alpha, 0, 255).astype(np.uint8), "RGB"
+    ).filter(ImageFilter.BoxBlur(width_px))
+    aw = Image.fromarray(
+        np.clip(alpha[..., 0] * 255.0, 0, 255).astype(np.uint8), "L"
+    ).filter(ImageFilter.BoxBlur(width_px))
+
+    pm_a = np.asarray(pm).astype(np.float64)
+    aw_a = np.asarray(aw).astype(np.float64)[..., None] / 255.0
+    with np.errstate(divide="ignore", invalid="ignore"):
+        edge = np.where(aw_a > 1e-6, pm_a / np.maximum(aw_a, 1e-6), 0.0)
+
+    edge *= OUTLINE_DARKEN
+    # Cap the brightness so a near-white edge still separates from a white panel.
+    luma = (0.2126 * edge[..., 0] + 0.7152 * edge[..., 1]
+            + 0.0722 * edge[..., 2])[..., None]
+    scale = np.where(luma > OUTLINE_MAX_LUMA,
+                     OUTLINE_MAX_LUMA / np.maximum(luma, 1e-6), 1.0)
+    edge = np.clip(edge * scale, 0, 255)
+
+    grown = np.asarray(
+        icon.getchannel("A").filter(ImageFilter.MaxFilter(2 * width_px + 1))
+    ).astype(np.float64)[..., None]
+
+    contour = Image.fromarray(
+        np.concatenate([edge, grown], axis=-1).astype(np.uint8), "RGBA")
+    contour.alpha_composite(icon)
+    return contour
 
 
 def disabled(img):
@@ -155,16 +237,31 @@ def main():
           % (ox, side - w - ox, oy, side - h - oy))
     print()
 
-    # render each distinct real pixel size once, reuse across filenames
+    def render(px, scale):
+        """One finished icon: subject inset by the contour width, then the
+        contour grown into the reserved border."""
+        n = OUTLINE_PX
+        inner = px - 2 * n
+        art = sharpen(premultiplied_resize(square, inner), SHARPEN.get(px, 0))
+        canvas = Image.new("RGBA", (px, px), (0, 0, 0, 0))
+        canvas.paste(art, (n, n))
+        return add_outline(canvas, n)
+
+    # Cache on (pixels, scale): 32 px is produced BOTH as 16x16@2x (scale 2,
+    # 2 px contour) and as 32x32 (scale 1, 1 px contour) -- same pixel size,
+    # deliberately different contour weight.
     cache = {}
-    for px in sorted(set(p for pair in VARIANTS.values() for p in pair)):
-        cache[px] = sharpen(premultiplied_resize(square, px), SHARPEN.get(px, 0))
-        print("  rendered %3dpx (sharpen %d%%)" % (px, SHARPEN.get(px, 0)))
+    for name, (px1, px2) in sorted(VARIANTS.items()):
+        for scale, px in ((1, px1), (2, px2)):
+            if px not in cache:
+                cache[px] = render(px, scale)
+                print("  rendered %3dpx @%dx  subject %3dpx + %dpx contour"
+                      % (px, scale, px - 2 * OUTLINE_PX, OUTLINE_PX))
     print()
 
     written = 0
     for name, (px1, px2) in sorted(VARIANTS.items()):
-        for suffix, px in (("", px1), ("@2x", px2)):
+        for suffix, px, scale in (("", px1, 1), ("@2x", px2, 2)):
             base = cache[px]
             # normal + dark share the artwork: the render reads on both themes
             for theme in ("", "-dark"):
