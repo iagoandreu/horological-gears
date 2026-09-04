@@ -102,6 +102,7 @@ def stop():
 # Input IDs
 # ---------------------------------------------------------------------------
 ID_TYPE = "gearType"
+ID_NEW_COMPONENT = "createAsNewComponent"
 ID_USE_REF = "useReference"
 ID_REF_SEL = "refSelection"
 ID_SOLVE_MODE = "solveMode"
@@ -161,6 +162,11 @@ class CommandCreatedHandler(adsk.core.CommandCreatedEventHandler):
             type_group = inputs.addRadioButtonGroupCommandInput(ID_TYPE, "Type")
             type_group.listItems.add("Wheel (Z > 20, ogive arc)", True)
             type_group.listItems.add("Pinion (Z ≤ 20, tangent arc)", False)
+
+            inputs.addBoolValueInput(
+                ID_NEW_COMPONENT,
+                "Create as new component (off = add as a body in this component)",
+                True, "", False)
 
             basic = inputs.addGroupCommandInput("basicGroup", "Basic")
             basic.isExpanded = True
@@ -382,6 +388,8 @@ def _read_state(inputs):
             bore_params[key] = gb.cm_to_mm(
                 adsk.core.ValueCommandInput.cast(inputs.itemById(iid)).value)
 
+    as_new_component = adsk.core.BoolValueCommandInput.cast(inputs.itemById(ID_NEW_COMPONENT)).value
+
     return {
         "gear_type": gear_type,
         "z": int(round(z)),
@@ -393,6 +401,7 @@ def _read_state(inputs):
         "bore_params": bore_params,
         "origin": origin,
         "normal": normal,
+        "as_new_component": as_new_component,
     }
 
 
@@ -563,7 +572,7 @@ def _build(args, is_preview):
         gb.create_gear(design, params, state["thickness_mm"],
                        state["bore_mode"], state["bore_params"], name,
                        origin=state["origin"], normal=state["normal"],
-                       preview=is_preview)
+                       preview=is_preview, as_new_component=state["as_new_component"])
         if is_preview:
             _last_preview_error = None
         else:

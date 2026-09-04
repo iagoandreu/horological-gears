@@ -565,15 +565,23 @@ def _move_bodies(comp, bodies, matrix):
     moves.add(move_input)
 
 
-def _target_component(design, name):
+def _target_component(design, name, as_new_component):
     """The component to build into.
 
-    Prefers a new component, which keeps each gear tidy and independently
-    movable. Part Design documents permit only ONE component, so there we
-    fall back to the root component and build the gear as bodies -- which is
-    also exactly how the hand-built reference is organised.
+    Defaults to the root component, adding the gear as a body -- one part,
+    not a new component per gear (that was the add-in's original behaviour,
+    and it cluttered the browser tree with a component for every wheel and
+    pinion). Pass as_new_component=True to opt back into a dedicated,
+    independently-movable component instead.
+
+    Part Design documents permit only ONE component, so a new-component
+    request there still falls back to the root component and builds the
+    gear as a body -- which is also exactly how the hand-built reference is
+    organised.
     """
     root = design.rootComponent
+    if not as_new_component:
+        return root, False
     try:
         occ = root.occurrences.addNewComponent(adsk.core.Matrix3D.create())
     except RuntimeError:
@@ -584,12 +592,14 @@ def _target_component(design, name):
 
 
 def create_gear(design, params, thickness_mm, bore_mode, bore_params, name,
-                origin=None, normal=None, preview=False):
+                origin=None, normal=None, preview=False, as_new_component=False):
     """Build the gear. Returns the Component it was built into. Raises on any
     geometry failure (see _closed_profile).
 
-    In an Assembly this is a new component; in a Part Design document (only
-    one component allowed) it is the root component, and the gear is a body.
+    By default the gear is added as a body in the root component (a single
+    "part"); pass as_new_component=True to build it as its own component
+    instead. Either way, a Part Design document (only one component allowed)
+    always gets the gear as a body in the root component.
 
     origin/normal place the gear on the picked reference circle; with both
     omitted it is built at the model origin.
@@ -597,7 +607,7 @@ def create_gear(design, params, thickness_mm, bore_mode, bore_params, name,
     preview=True paints the result blue and translucent, so the live preview
     is visibly provisional rather than looking like finished geometry.
     """
-    comp, _own_component = _target_component(design, name)
+    comp, _own_component = _target_component(design, name, as_new_component)
 
     xy = comp.xYConstructionPlane
     thickness_cm = mm_to_cm(thickness_mm)
