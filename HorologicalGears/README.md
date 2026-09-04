@@ -278,23 +278,21 @@ cursor rests on the toolbar button, before any click. It is wired up in
 python3 resources/make_toolclip.py
 ```
 
-It stacks two of the three `Stage_*_add-in.jpg` renders: **stage 1** (the
-bare reference circle beside an existing pinion) above **stage 3** (the
-committed wheel with its arbor, meshing), with a chevron between them.
+It uses **stage 3** of the three `Stage_*_add-in.jpg` renders — the
+committed wheel with its arbor, meshing with the pinion.
 
-Stage 2 — the glass preview — was left out on purpose. A tooltip has to
-answer *"what will this give me?"*, and input → outcome answers that in one
-glance, whereas a transient UI state reads as odd out of context. 1 and 3
-are also the pair with the largest visual difference, which matters at this
-size. Swap `STAGES = (1, 3)` in the script if you would rather advertise the
-live preview.
+A two-panel before/after (stage 1 above stage 3, with a chevron) was tried
+and dropped: the two scenes share most of their content — same pinion, same
+framing — so stacked they read as a near-duplicate rather than as a
+sequence, and the clip became tall and busy. One clear picture of the
+outcome answers *"what will this give me?"* better. Set `STAGES = (1, 3)`
+in the script to get the before/after back; the layout handles any number of
+panels.
 
 Sized 304 px wide to match Fusion's own clips (135 of 300 sampled in the app
-bundle are exactly 304×188) and **stacked** rather than side by side: the
-renders are ~2.14:1, so two side-by-side panels would be squeezed to 146 px
-each. Fusion ships tall clips too — its
-`CreateManufacturingModel-ToolClip.png` is 298×333 — so a 304×274 two-row
-clip stays within convention.
+bundle are exactly 304×188). The height follows the artwork rather than
+padding it into a fixed canvas — with a transparent background any surplus
+is just dead space in the tooltip — giving 304×148.
 
 The background is **transparent**, not painted. The renders arrive on solid
 black, which shows in the tooltip as a hard black rectangle. Filling it with

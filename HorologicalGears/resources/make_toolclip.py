@@ -48,11 +48,16 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "toolclip.png")
 
-STAGES = (1, 3)
+# Just the finished result. A two-panel before/after was tried and looked
+# tall and busy in the tooltip: the two scenes share most of their content
+# (the same pinion, the same framing), so side by side they read as a
+# near-duplicate rather than as a sequence. One clear picture of the outcome
+# does the job. Set this to (1, 3) to get the stacked before/after back.
+STAGES = (3,)
 WIDTH = 304
-PANEL_H = 132
 GAP = 10
-PAD_X = 10          # breathing room inside each panel
+PAD_X = 8           # breathing room inside each panel
+PAD_Y = 6
 
 # Below this luma a pixel is a candidate for "background" -- but only counts
 # if it is also connected to the border. Generous: the renders are on black.
@@ -115,21 +120,19 @@ def premultiplied_resize(img, size):
         "RGBA")
 
 
-def panel(path, size):
-    """One stage: keyed, cropped to its subject and centred, on transparency."""
-    w, h = size
+def panel(path, max_width):
+    """One stage: keyed, cropped to its subject, scaled to max_width.
+
+    The canvas is sized from the artwork rather than the artwork padded into
+    a fixed canvas -- with a transparent background any surplus is just dead
+    space in the tooltip.
+    """
     im = Image.open(path).convert("RGB")
     im = im.crop(content_box(im))
     im = key_out_black(im)
-
-    avail_w, avail_h = w - 2 * PAD_X, h - 8
-    scale = min(avail_w / im.width, avail_h / im.height)
-    im = premultiplied_resize(
-        im, (max(int(im.width * scale), 1), max(int(im.height * scale), 1)))
-
-    cell = Image.new("RGBA", size, (0, 0, 0, 0))
-    cell.alpha_composite(im, ((w - im.width) // 2, (h - im.height) // 2))
-    return cell
+    scale = max_width / im.width
+    return premultiplied_resize(
+        im, (max_width, max(int(round(im.height * scale)), 1)))
 
 
 def main():
@@ -138,15 +141,22 @@ def main():
     if missing:
         sys.exit("missing stage render(s):\n  " + "\n  ".join(missing))
 
-    height = PANEL_H * len(paths) + GAP * (len(paths) - 1)
+    panels = [panel(p, WIDTH - 2 * PAD_X) for p in paths]
+    height = (sum(p.height for p in panels)
+              + GAP * (len(panels) - 1) + 2 * PAD_Y)
     sheet = Image.new("RGBA", (WIDTH, height), (0, 0, 0, 0))
-    for i, p in enumerate(paths):
-        sheet.alpha_composite(panel(p, (WIDTH, PANEL_H)), (0, i * (PANEL_H + GAP)))
 
-    # A chevron in the gap, so the two rows read as a sequence.
-    d = ImageDraw.Draw(sheet)
-    cx, cy = WIDTH // 2, PANEL_H + GAP // 2
-    d.polygon([(cx - 7, cy - 3), (cx + 7, cy - 3), (cx, cy + 4)], fill=CHEVRON)
+    y = PAD_Y
+    for i, p in enumerate(panels):
+        sheet.alpha_composite(p, (PAD_X, y))
+        y += p.height
+        if i < len(panels) - 1:
+            # A chevron in the gap, so the rows read as a sequence.
+            d = ImageDraw.Draw(sheet)
+            cx, cy = WIDTH // 2, y + GAP // 2
+            d.polygon([(cx - 7, cy - 3), (cx + 7, cy - 3), (cx, cy + 4)],
+                      fill=CHEVRON)
+            y += GAP
 
     sheet.save(OUT, "PNG", optimize=True)
     opaque = (np.asarray(sheet)[..., 3] > 8).mean() * 100.0
