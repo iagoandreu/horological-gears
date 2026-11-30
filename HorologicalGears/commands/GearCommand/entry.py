@@ -83,17 +83,8 @@ def start():
     control.isPromoted = True
     control.isPromotedByDefault = True
 
-    # Suite toolbar: move the button into the PSD tab (lib/psd_tab.py).
-    from ...lib import psd_tab
-    psd_tab.adopt(ui, [(CMD_ID, 'mechanism')])
-
 
 def stop():
-    try:
-        from ...lib import psd_tab
-        psd_tab.unplace(ui, CMD_ID)
-    except Exception:
-        pass
     workspace = ui.workspaces.itemById(WORKSPACE_ID)
     if workspace:
         panel = workspace.toolbarPanels.itemById(PANEL_ID)
