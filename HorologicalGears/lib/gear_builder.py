@@ -592,7 +592,8 @@ def _target_component(design, name, as_new_component):
 
 
 def create_gear(design, params, thickness_mm, bore_mode, bore_params, name,
-                origin=None, normal=None, preview=False, as_new_component=False):
+                origin=None, normal=None, preview=False, as_new_component=False,
+                phase_deg=0.0, arbor_steps=None):
     """Build the gear. Returns the Component it was built into. Raises on any
     geometry failure (see _closed_profile).
 
@@ -603,6 +604,14 @@ def create_gear(design, params, thickness_mm, bore_mode, bore_params, name,
 
     origin/normal place the gear on the picked reference circle; with both
     omitted it is built at the model origin.
+
+    phase_deg turns the gear about its own axis (counter-clockwise seen from
+    the axis tip) before it is placed, to set the mesh phase in a train.
+
+    arbor_steps -- optional [(diameter_mm, z0_mm, z1_mm), ...] in the gear's
+    own frame (z 0 = gear bottom face): coaxial cylinders (pivots, collars,
+    seats) joined to the gear body, so a pinion and a custom stepped arbor
+    come out as one body. Use with bore_mode "solid".
 
     preview=True paints the result blue and translucent, so the live preview
     is visibly provisional rather than looking like finished geometry.
@@ -660,9 +669,22 @@ def create_gear(design, params, thickness_mm, bore_mode, bore_params, name,
     arbor_body = _apply_centre(comp, gear_body, params, thickness_mm,
                                bore_mode, bore_params, name)
 
-    if origin is not None:
-        _move_bodies(comp, [gear_body, arbor_body],
-                     placement_matrix(origin, normal))
+    if arbor_steps:
+        steps = [_extrude_cylinder(comp, d, z0, z1, "%s_Step%d" % (name, i + 1))
+                 for i, (d, z0, z1) in enumerate(arbor_steps)]
+        _join(comp, gear_body, steps)
+        gear_body.name = name
+
+    if origin is not None or phase_deg:
+        matrix = placement_matrix(origin, normal)
+        if phase_deg:
+            spin = adsk.core.Matrix3D.create()
+            spin.setToRotation(math.radians(phase_deg),
+                               adsk.core.Vector3D.create(0.0, 0.0, 1.0),
+                               adsk.core.Point3D.create(0.0, 0.0, 0.0))
+            spin.transformBy(matrix)
+            matrix = spin
+        _move_bodies(comp, [gear_body, arbor_body], matrix)
 
     if preview:
         _apply_preview_appearance(design, [gear_body, arbor_body])
